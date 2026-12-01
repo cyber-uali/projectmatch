@@ -9,10 +9,13 @@ create table if not exists public.community_profiles (
   created_at timestamptz not null default now()
 );
 alter table public.community_profiles enable row level security;
+drop policy if exists "Profiles are visible to signed-in members" on public.community_profiles;
 create policy "Profiles are visible to signed-in members" on public.community_profiles
   for select to authenticated using (true);
+drop policy if exists "Members create their own profile" on public.community_profiles;
 create policy "Members create their own profile" on public.community_profiles
   for insert to authenticated with check (id = auth.uid());
+drop policy if exists "Members update their own profile" on public.community_profiles;
 create policy "Members update their own profile" on public.community_profiles
   for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
 grant select, insert, update on public.community_profiles to authenticated;
@@ -26,8 +29,10 @@ create table if not exists public.direct_threads (
   unique (user_a, user_b)
 );
 alter table public.direct_threads enable row level security;
+drop policy if exists "Members read their threads" on public.direct_threads;
 create policy "Members read their threads" on public.direct_threads
   for select to authenticated using (auth.uid() in (user_a, user_b));
+drop policy if exists "Members create threads with themselves" on public.direct_threads;
 create policy "Members create threads with themselves" on public.direct_threads
   for insert to authenticated with check (auth.uid() in (user_a, user_b) and user_a <> user_b);
 grant select, insert on public.direct_threads to authenticated;
@@ -41,10 +46,12 @@ create table if not exists public.direct_messages (
 );
 create index if not exists direct_messages_thread_created_idx on public.direct_messages(thread_id, created_at);
 alter table public.direct_messages enable row level security;
+drop policy if exists "Thread members read messages" on public.direct_messages;
 create policy "Thread members read messages" on public.direct_messages
   for select to authenticated using (exists (
     select 1 from public.direct_threads t where t.id = thread_id and auth.uid() in (t.user_a, t.user_b)
   ));
+drop policy if exists "Members send as themselves" on public.direct_messages;
 create policy "Members send as themselves" on public.direct_messages
   for insert to authenticated with check (sender_id = auth.uid() and exists (
     select 1 from public.direct_threads t where t.id = thread_id and auth.uid() in (t.user_a, t.user_b)
