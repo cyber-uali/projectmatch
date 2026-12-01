@@ -276,6 +276,29 @@
     </div>
   </dialog>
 
+  <!-- Регистрация и общение с реальными участниками -->
+  <dialog class="community-modal" id="community-modal" aria-labelledby="community-title">
+    <div class="community-shell">
+      <header class="community-top">
+        <div><span class="community-kicker">PROJECTMATCH COMMUNITY</span><h2 id="community-title">Люди и сообщения</h2></div>
+        <button class="community-close" id="community-close" type="button" aria-label="Закрыть">×</button>
+      </header>
+      <div class="community-account" id="community-account"></div>
+      <div class="community-layout">
+        <aside class="community-people"><h3>Участники</h3><div id="community-people-list" class="community-people-list"></div></aside>
+        <section class="community-chat">
+          <div id="community-chat-head" class="community-chat-head">Выберите участника, чтобы начать разговор</div>
+          <div id="community-messages" class="community-messages" role="log" aria-live="polite"></div>
+          <form id="community-message-form" class="community-compose">
+            <input id="community-message" maxlength="1000" autocomplete="off" placeholder="Напишите сообщение…" aria-label="Сообщение">
+            <button type="submit" class="btn btn--primary">Отправить</button>
+          </form>
+          <p class="community-privacy">Показываемое имя и описание видны участникам. Email не публикуется.</p>
+        </section>
+      </div>
+    </div>
+  </dialog>
+
   <!-- Приглашение в проект -->
   <dialog class="pmodal invite-modal" id="invite-modal" aria-labelledby="invite-title">
     <div class="pmodal__box">
@@ -316,6 +339,7 @@
       <aside class="chat__side">
         <div class="chat__side-head">
           <h2 id="chat-title" data-i18n="chat.title">Чаты и проекты</h2>
+          <button class="btn btn--outline btn--sm" id="community-open" type="button">Люди</button>
           <button class="pmodal__close chat__close" id="chat-close" type="button" data-i18n-aria-label="chat.close" aria-label="Закрыть чат">
             <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
               <path d="M5 5l10 10M15 5 5 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
@@ -364,5 +388,8 @@
   <script src="assets/js/ai.js"></script>
   <script src="assets/js/main.js"></script>
   <script src="assets/js/search-page.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/community-config.js"></script>
+  <script src="assets/js/community.js"></script>
 </body>
 </html>

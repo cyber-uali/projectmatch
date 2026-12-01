@@ -720,6 +720,42 @@
   .finder__submit { padding: 14px 20px; }
 }
 
+/* Реальное сообщество: регистрация и личные сообщения */
+.community-modal { width:min(1000px,96vw); max-width:none; height:min(720px,92vh); max-height:none; padding:0; border:0; border-radius:26px; color:var(--ink); background:#fff; box-shadow:0 32px 100px -36px rgba(20,18,48,.55); }
+.community-modal::backdrop { background:rgba(24,21,42,.55); backdrop-filter:blur(7px); }
+.community-shell { display:flex; flex-direction:column; height:100%; }
+.community-top { display:flex; align-items:center; justify-content:space-between; padding:20px 24px 16px; border-bottom:1px solid var(--line-soft); }
+.community-kicker { color:#6955e8; font-size:10px; font-weight:800; letter-spacing:.13em; }
+.community-top h2 { margin-top:4px; font-size:21px; letter-spacing:-.04em; }
+.community-close { width:36px; height:36px; border:0; border-radius:50%; background:#f2f0f7; color:var(--ink); font-size:25px; cursor:pointer; }
+.community-account { padding:14px 24px; background:#f8f7fc; border-bottom:1px solid var(--line-soft); }
+.community-auth { display:flex; align-items:end; gap:10px; flex-wrap:wrap; }
+.community-auth label,.community-profile-form label { display:grid; gap:5px; color:var(--muted); font-size:12px; font-weight:700; }
+.community-auth input,.community-profile-form input,.community-profile-form textarea { min-width:180px; padding:10px 12px; border:1px solid var(--line); border-radius:11px; background:white; color:var(--ink); font:inherit; }
+.community-auth-note,.community-error { margin:8px 0 0; color:var(--muted); font-size:12px; }
+.community-error { color:#b33148; }
+.community-profile-form { display:flex; align-items:end; gap:10px; flex-wrap:wrap; }
+.community-profile-form textarea { min-width:240px; min-height:42px; resize:vertical; }
+.community-layout { display:grid; grid-template-columns:280px minmax(0,1fr); flex:1; min-height:0; }
+.community-people { overflow:auto; padding:18px 12px; border-right:1px solid var(--line-soft); }
+.community-people h3 { padding:0 9px 10px; font-size:13px; }
+.community-people-list { display:grid; gap:6px; }
+.community-person { display:flex; align-items:center; gap:10px; width:100%; padding:10px; border:1px solid transparent; border-radius:14px; text-align:left; background:transparent; cursor:pointer; }
+.community-person:hover,.community-person.is-active { border-color:#e7e2fb; background:#f7f5ff; }
+.community-avatar { display:grid; width:38px; height:38px; flex:none; place-items:center; border-radius:50%; color:#5544ce; background:#e9e5ff; font-weight:800; }
+.community-person-name { display:block; font-size:13px; font-weight:800; }
+.community-person-bio { display:block; overflow:hidden; max-width:190px; margin-top:3px; color:var(--muted); font-size:11px; text-overflow:ellipsis; white-space:nowrap; }
+.community-chat { display:flex; min-width:0; flex-direction:column; }
+.community-chat-head { padding:18px 20px; border-bottom:1px solid var(--line-soft); font-size:14px; font-weight:800; }
+.community-messages { display:flex; flex:1; flex-direction:column; gap:10px; overflow:auto; padding:20px; }
+.community-message { max-width:min(78%,480px); padding:11px 14px; border-radius:16px 16px 16px 4px; background:#f1eff7; font-size:13px; line-height:1.5; overflow-wrap:anywhere; }
+.community-message.is-mine { align-self:flex-end; border-radius:16px 16px 4px 16px; color:white; background:#6552df; }
+.community-message time { display:block; margin-top:5px; opacity:.68; font-size:10px; }
+.community-compose { display:flex; gap:9px; padding:12px 16px; border-top:1px solid var(--line-soft); }
+.community-compose input { flex:1; min-width:0; padding:12px 15px; border:1px solid var(--line); border-radius:999px; outline:none; }
+.community-privacy { padding:0 18px 12px; color:var(--muted); font-size:10px; }
+@media(max-width:680px) { .community-modal { width:96vw; height:94dvh; border-radius:20px; } .community-top { padding:15px 16px 12px; } .community-layout { grid-template-columns:1fr; grid-template-rows:minmax(120px,34%) 1fr; } .community-people { border-right:0; border-bottom:1px solid var(--line-soft); } .community-people-list { display:flex; overflow-x:auto; } .community-person { width:190px; flex:none; } .community-auth input { min-width:150px; } }
+
 @media (max-width: 620px) {
   .find-hero { padding-top: 24px; }
   .find-hero__title { letter-spacing: -0.045em; }
