@@ -60,10 +60,6 @@
     chatForm: el('chat-form'),
     chatInput: el('chat-input'),
     chatMode: el('chat-mode'),
-    chatEndpoint: el('chat-endpoint'),
-    chatKey: el('chat-key'),
-    chatSave: el('chat-save'),
-    chatClearKey: el('chat-clear-key'),
 
     inviteModal: el('invite-modal'),
     inviteForm: el('invite-form'),
@@ -598,12 +594,9 @@
 
   function syncAISettings() {
     if (!AI || !els.chatMode) return;
-    var cfg = AI.config();
     var mode = AI.mode();
-    els.chatMode.textContent = t('chat.ai.' + mode) + (cfg.model ? ' · ' + cfg.model : '');
-    if (els.chatEndpoint) els.chatEndpoint.value = cfg.endpoint;
-    // Ключ не показываем полностью — только факт, что он сохранён.
-    if (els.chatKey) els.chatKey.placeholder = cfg.key ? '••••••••' : t('chat.key.placeholder');
+    els.chatMode.textContent = t('chat.ai.' + mode);
+    els.chatMode.setAttribute('data-mode', mode);
   }
 
   function openChat(thread) {
@@ -885,27 +878,6 @@
   }
 
   if (els.chatForm) els.chatForm.addEventListener('submit', sendChat);
-
-  if (els.chatSave) {
-    els.chatSave.addEventListener('click', function () {
-      if (!AI) return;
-      AI.setEndpoint(els.chatEndpoint ? els.chatEndpoint.value.trim() : '');
-      var key = els.chatKey ? els.chatKey.value.trim() : '';
-      if (key) AI.setKey(key);
-      if (els.chatKey) els.chatKey.value = '';
-      syncAISettings();
-      toast(t('chat.key.save'));
-    });
-  }
-
-  if (els.chatClearKey) {
-    els.chatClearKey.addEventListener('click', function () {
-      if (AI) AI.setKey('');
-      if (els.chatKey) els.chatKey.value = '';
-      syncAISettings();
-      toast(t('chat.key.clear'));
-    });
-  }
 
   // «/» фокусирует поиск, как в каталогах
   document.addEventListener('keydown', function (event) {

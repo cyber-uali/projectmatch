@@ -325,25 +325,14 @@
 
         <div class="chat__list" id="chat-list"></div>
 
-        <details class="chat__settings">
-          <summary data-i18n="chat.settings">Настройки AI</summary>
-          <div class="chat__settings-body">
-            <p class="chat__mode" id="chat-mode"></p>
-            <label class="field field--sm">
-              <span data-i18n="chat.endpoint">Адрес прокси (Worker)</span>
-              <input id="chat-endpoint" type="url" inputmode="url" data-i18n-placeholder="chat.endpoint.placeholder" placeholder="https://example.workers.dev/chat" />
-            </label>
-            <label class="field field--sm">
-              <span data-i18n="chat.key">Ключ Gemini (только в вашем браузере)</span>
-              <input id="chat-key" type="password" autocomplete="off" spellcheck="false" data-i18n-placeholder="chat.key.placeholder" placeholder="AIza…" />
-            </label>
-            <div class="chat__settings-actions">
-              <button class="btn btn--primary btn--sm" id="chat-save" type="button" data-i18n="chat.key.save">Сохранить</button>
-              <button class="btn btn--outline btn--sm" id="chat-clear-key" type="button" data-i18n="chat.key.clear">Удалить ключ</button>
-            </div>
-            <p class="chat__hint" data-i18n="chat.ai.note">Без прокси ключ виден в браузере — используйте его только для себя.</p>
+        <div class="chat__service" aria-live="polite">
+          <span class="chat__service-icon" aria-hidden="true">✦</span>
+          <div class="chat__service-copy">
+            <p class="chat__service-label" data-i18n="chat.ai.service">AI-тиммейт</p>
+            <p class="chat__mode" id="chat-mode" data-mode="demo"></p>
           </div>
-        </details>
+          <p class="chat__hint" data-i18n="chat.ai.note">Ключ AI хранится в защищённых настройках сервера. Участникам чата ничего вводить не нужно.</p>
+        </div>
       </aside>
 
       <section class="chat__main" id="chat-main">
@@ -371,6 +360,7 @@
   <script src="assets/js/data.js"></script>
   <script src="assets/js/db.js"></script>
   <script src="assets/js/search-engine.js"></script>
+  <script src="assets/js/ai-config.js"></script>
   <script src="assets/js/ai.js"></script>
   <script src="assets/js/main.js"></script>
   <script src="assets/js/search-page.js"></script>

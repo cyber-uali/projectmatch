@@ -1268,6 +1268,58 @@ body {
 /* Футер мягко темнеет книзу */
 .footer { background: linear-gradient(180deg, var(--paper) 0%, #f6f2eb 100%); }
 
+/* ProjectMatch visual refresh */
+:root {
+  --paper: #f7f6f2;
+  --paper-2: #eeedf4;
+  --line: #e3e1e9;
+  --line-soft: #efedf3;
+  --primary: #5d46f5;
+  --primary-deep: #4331c7;
+  --primary-soft: #efedff;
+}
+body {
+  background-image:
+    radial-gradient(52rem 38rem at 100% -5%, rgba(110, 91, 255, 0.10), transparent 68%),
+    radial-gradient(44rem 34rem at -10% 46%, rgba(217, 251, 106, 0.12), transparent 66%);
+}
+.header { border-bottom-color: rgba(227, 225, 233, 0.72); }
+.header__inner { height: 76px; }
+.brand__mark svg { filter: drop-shadow(0 6px 10px rgba(91, 71, 245, 0.18)); }
+.nav { gap: 6px; }
+.nav__link { padding: 9px 14px; }
+.hero { padding-top: clamp(64px, 8vw, 112px); padding-bottom: clamp(70px, 9vw, 124px); }
+.hero__inner { gap: clamp(42px, 6vw, 84px); }
+.hero__copy { max-width: 660px; }
+.hero__title { font-size: clamp(3.1rem, 6.1vw, 5.35rem); line-height: 0.99; letter-spacing: -0.065em; }
+.hero__lead { max-width: 570px; font-size: clamp(16px, 1.38vw, 18px); }
+.hero__meta li { padding: 7px 12px; border: 1px solid rgba(227, 225, 233, 0.8); border-radius: 999px; background: rgba(255, 255, 255, 0.62); }
+.stage__card { filter: drop-shadow(0 30px 46px rgba(49, 38, 123, 0.12)); }
+.stage__tag { border: 1px solid rgba(255, 255, 255, 0.72); box-shadow: 0 16px 40px -24px rgba(32, 28, 74, 0.4); }
+.section { padding-block: clamp(76px, 9vw, 132px); }
+.section__head { margin-bottom: clamp(42px, 5.2vw, 68px); }
+.section__title { font-size: clamp(2.2rem, 4.2vw, 3.5rem); letter-spacing: -0.055em; }
+.card, .research { border-radius: 26px; }
+.bento { gap: 16px; }
+.bento .card:not(.card--quote) { box-shadow: 0 18px 45px -38px rgba(31, 28, 59, 0.55); }
+.steps__item { border-color: #e5e2ed; box-shadow: 0 18px 45px -40px rgba(31, 28, 59, 0.5); }
+.research { border: 1px solid rgba(255, 255, 255, 0.1); }
+.footer { background-image: linear-gradient(180deg, #f7f6f2, #f0edf8); }
+
+@media (max-width: 860px) {
+  .hero { padding-top: 54px; }
+  .hero__title { font-size: clamp(3rem, 9vw, 4.7rem); }
+}
+@media (max-width: 620px) {
+  .header__inner { height: 66px; }
+  .hero { padding-top: 38px; }
+  .hero__title { font-size: clamp(2.8rem, 13vw, 4rem); }
+  .hero__meta li { padding: 6px 10px; }
+  .section { padding-block: 72px; }
+  .section__title { font-size: clamp(2rem, 9vw, 2.75rem); }
+  .bento { gap: 12px; }
+}
+
 /* Демо-карточки на планшете: показываем все три,
    третья — по центру на всю ширину */
 @media (max-width: 1024px) {

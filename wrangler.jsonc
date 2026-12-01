@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "projectmatch-ai",
+  "main": "ai-proxy-worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "vars": {
+    "ALLOWED_ORIGIN": "https://cyber-uali.github.io",
+    "GEMINI_MODEL": "gemini-3.6-flash"
+  },
+  "ratelimits": [
+    {
+      "name": "AI_RATE_LIMITER",
+      "namespace_id": "20261201",
+      "simple": {
+        "limit": 120,
+        "period": 60
+      }
+    }
+  ]
+}

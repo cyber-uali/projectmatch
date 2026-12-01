@@ -36,10 +36,12 @@ ProjectMatch/
 │     ├─ data.js          # сид базы: роли, интересы, синонимы, 40 профилей
 │     ├─ db.js            # база: localStorage + проекты, приглашения, чаты
 │     ├─ search-engine.js # поиск: синонимы, морфология, релевантность
-│     ├─ ai.js            # AI-ответы тиммейтов: прокси / свой ключ / демо
+│     ├─ ai-config.js     # публичный URL Worker; без секретов
+│     ├─ ai.js            # AI-ответы: серверный прокси / демо
 │     ├─ search-page.js   # страница поиска: карточки, фильтры, инвайты, чат
 │     └─ main.js          # меню, анимации, счётчики, кольца совпадения
-├─ ai-proxy-worker.js     # Cloudflare Worker: прокси для ключа Gemini (не в сайте)
+├─ ai-proxy-worker.js     # Cloudflare Worker: серверная интеграция Gemini
+├─ wrangler.jsonc         # настройки деплоя Worker, CORS и лимита запросов
 ├─ research/              # опрос для Research Paper (формы, вопросы, скрипт)
 └─ README.md
 ```
@@ -88,24 +90,36 @@ ProjectMatch/
 
 ### AI-ответы тиммейтов (`assets/js/ai.js`)
 
-В чате три режима, выбираются автоматически:
+Участникам больше не нужно вводить ключ или адрес сервера. Сайт отправляет
+сообщения на Cloudflare Worker, а Gemini-ключ хранится в секрете Worker.
+Если Worker ещё не развернули, чат показывает статус «Демо-режим».
 
-1. **Прокси (рекомендуется для публичного сайта).** Ключ Gemini хранится
-   в секрете Cloudflare Worker, посетители видят только адрес воркера.
-   Готовый код — `ai-proxy-worker.js`:
-   - Cloudflare Dashboard → Workers & Pages → Create Worker → вставить файл → Deploy;
-   - Settings → Variables → Secret: `GEMINI_API_KEY` (и, по желанию,
-     `ALLOWED_ORIGIN=https://cyber-uali.github.io`);
-   - адрес воркера ввести в чате: «Настройки AI» → «Адрес прокси (Worker)».
-2. **Свой ключ в браузере.** Поле «Ключ Gemini» в настройках чата. Ключ лежит
-   только в вашем браузере (`localStorage`), запрос идёт прямо в Gemini.
-   Подходит для личного теста — каждому посетителю нужно ввести свой ключ.
-3. **Демо без ключа.** Короткие ответы «от лица» профиля по его роли и навыкам.
-   Работают офлайн и ничего не стоят.
+#### Подключить Gemini один раз для всех посетителей
 
-**Никогда не вставляйте ключ в HTML/JS и не отправляйте его в чат или репозиторий** —
-на статическом сайте он становится публичным. Переменные окружения `.env` браузер
-не читает: для env нужен именно серверный прокси (вариант 1).
+1. Установите Node.js, откройте терминал в корне репозитория и выполните:
+
+   ```powershell
+   npx wrangler login
+   npx wrangler deploy
+   npx wrangler secret put GEMINI_API_KEY
+   ```
+
+2. Введите Gemini API key только в приглашении Wrangler. Не помещайте его в
+   HTML, JavaScript, GitHub Secrets или обычный `.env`.
+3. Скопируйте URL Worker из вывода deploy. Он выглядит примерно так:
+   `https://projectmatch-ai.<ваш-поддомен>.workers.dev`.
+4. В `assets/js/ai-config.js` укажите адрес с суффиксом `/chat`, например:
+   `endpoint: 'https://projectmatch-ai.<ваш-поддомен>.workers.dev/chat'`.
+5. Отправьте изменение `ai-config.js` в `main`. GitHub Pages опубликует сайт;
+   посетители сразу смогут пользоваться AI без собственного ключа.
+
+`wrangler.jsonc` уже задаёт разрешённый origin GitHub Pages, модель Gemini и
+ограничение частоты запросов. В Cloudflare Dashboard это также можно настроить
+в **Workers & Pages → projectmatch-ai → Settings → Variables and Secrets**:
+добавьте `GEMINI_API_KEY` именно как **Secret**. `.env` используется только при
+локальной разработке; GitHub Pages не читает серверные переменные окружения.
+
+Не публикуйте Gemini-ключ ни в репозитории, ни в настройках браузерного чата.
 
 Поиск (`PM_SEARCH`) понимает:
 

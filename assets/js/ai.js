@@ -1,52 +1,32 @@
 /* =========================================================
    ProjectMatch — AI-ответы тиммейтов в чате
 
-   Три режима (выбираются автоматически):
-     1. proxy — сайт шлёт запрос на Cloudflare Worker, ключ Gemini
-        живёт в секрете воркера и нигде не виден посетителям;
-     2. key  — ключ введён самим посетителем в настройках чата,
-        запрос идёт прямо в Gemini из его браузера;
-     3. demo — без ключа: короткие заготовленные реплики от лица
-        профиля, чтобы чат работал офлайн и без расходов.
+   Два режима:
+     1. proxy — запрос отправляется в Cloudflare Worker. Ключ Gemini
+        хранится только в секрете Worker;
+     2. demo — локальные ответы, если владелец ещё не настроил Worker.
 
    Публичный API: window.PM_AI
-     mode(), config(), setKey(v), setEndpoint(v)
+     mode(), config()
      reply(context) → Promise<{ text, source, error }>
    ========================================================= */
 (function () {
   'use strict';
 
-  var KEY_STORAGE = 'pm-ai-key';
-  var ENDPOINT_STORAGE = 'pm-ai-endpoint';
   var DEFAULT_MODEL = 'gemini-3.6-flash';
-  var API = 'https://generativelanguage.googleapis.com/v1beta/models/';
 
   var outer = window.PM_AI_CONFIG || {};
 
-  function stored(name) {
-    try { return window.localStorage.getItem(name) || ''; } catch (e) { return ''; }
-  }
-
-  function save(name, value) {
-    try {
-      if (value) window.localStorage.setItem(name, value);
-      else window.localStorage.removeItem(name);
-    } catch (e) { /* приватный режим — просто работаем без сохранения */ }
-  }
-
   function config() {
     return {
-      endpoint: outer.endpoint || stored(ENDPOINT_STORAGE),
-      key: outer.key || stored(KEY_STORAGE),
+      endpoint: String(outer.endpoint || '').trim(),
       model: outer.model || DEFAULT_MODEL
     };
   }
 
   function mode() {
     var cfg = config();
-    if (cfg.endpoint) return 'proxy';
-    if (cfg.key) return 'key';
-    return 'demo';
+    return cfg.endpoint ? 'proxy' : 'demo';
   }
 
   function cute(text, limit) {
@@ -176,24 +156,16 @@
     mode: mode,
     config: config,
 
-    setKey: function (value) { save(KEY_STORAGE, cute(value, 200)); },
-    setEndpoint: function (value) { save(ENDPOINT_STORAGE, cute(value, 300)); },
-
     reply: function (ctx) {
       ctx = ctx || {};
       var cfg = config();
       var body = payload(ctx);
 
-      if (!cfg.endpoint && !cfg.key) {
+      if (!cfg.endpoint) {
         return Promise.resolve({ text: demoReply(ctx), source: 'demo' });
       }
 
-      var request = cfg.endpoint
-        ? post(cfg.endpoint, body, { 'Content-Type': 'application/json' }, 20000)
-        : post(API + cfg.model + ':generateContent', body, {
-            'Content-Type': 'application/json',
-            'x-goog-api-key': cfg.key
-          }, 20000);
+      var request = post(cfg.endpoint, body, { 'Content-Type': 'application/json' }, 20000);
 
       return request.then(function (text) {
         return { text: text, source: 'ai' };
