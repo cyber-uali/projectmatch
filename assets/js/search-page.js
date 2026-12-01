@@ -543,7 +543,8 @@
       + esc(thread.profile.initials) + '</span>'
       + '<div class="chat__head-main">'
       +   '<p class="chat__head-name">' + esc(thread.profile.name) + '</p>'
-      +   '<p class="chat__head-meta">' + esc(t('chat.project')) + ': ' + esc(thread.project.name) + '</p>'
+      +   '<p class="chat__head-meta"><span class="chat__ai-tag">' + esc(t('chat.ai.tag')) + '</span>'
+      +     esc(t('chat.project')) + ': ' + esc(thread.project.name) + '</p>'
       + '</div>'
       + '<button class="btn btn--outline btn--sm chat__profile-btn" type="button"'
       + ' data-act="chat-profile" data-id="' + esc(thread.profile.id) + '">'
@@ -630,6 +631,7 @@
     var thread = findThread();
     var text = els.chatInput.value.trim();
     if (!thread || !text) return;
+    var replyThreadId = activeThread;
 
     DB.sendMessage(activeThread, text, 'me');
     els.chatInput.value = '';
@@ -663,8 +665,8 @@
 
     answer.then(function (result) {
       if (typing.parentNode) typing.remove();
-      DB.sendMessage(activeThread, result.text, 'them');
-      renderMessages();
+      DB.sendMessage(replyThreadId, result.text, 'them');
+      if (activeThread === replyThreadId) renderMessages();
       renderChatThreads();
       if (result.source === 'demo' && result.error) toast(t('chat.ai.error'));
     }).catch(function () {
