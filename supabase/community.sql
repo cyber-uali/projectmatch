@@ -6,8 +6,25 @@ create table if not exists public.community_profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   display_name text not null check (char_length(display_name) between 2 and 32),
   bio text not null default '' check (char_length(bio) <= 280),
+  role text not null default '' check (char_length(role) <= 60),
+  grade text not null default '' check (char_length(grade) <= 30),
+  city text not null default '' check (char_length(city) <= 60),
+  skills text not null default '' check (char_length(skills) <= 240),
+  interests text not null default '' check (char_length(interests) <= 240),
+  looking_for text not null default '' check (char_length(looking_for) <= 240),
+  tone text not null default 'violet' check (char_length(tone) <= 20),
   created_at timestamptz not null default now()
 );
+
+-- Для уже созданной таблицы: добавить поля личного профиля.
+alter table public.community_profiles
+  add column if not exists role text not null default '',
+  add column if not exists grade text not null default '',
+  add column if not exists city text not null default '',
+  add column if not exists skills text not null default '',
+  add column if not exists interests text not null default '',
+  add column if not exists looking_for text not null default '',
+  add column if not exists tone text not null default 'violet';
 alter table public.community_profiles enable row level security;
 drop policy if exists "Profiles are visible to signed-in members" on public.community_profiles;
 create policy "Profiles are visible to signed-in members" on public.community_profiles
@@ -67,3 +84,8 @@ do $$ begin
     alter publication supabase_realtime add table public.direct_messages;
   end if;
 end $$;
+
+-- PostgREST кэширует схему таблиц. После добавления колонок просим
+-- Supabase обновить кэш сразу, иначе REST API продолжит отвечать
+-- «Could not find the 'city' column ... in the schema cache».
+notify pgrst, 'reload schema';

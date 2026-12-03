@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ru" data-page="profile">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Мой профиль — ProjectMatch</title>
+  <meta id="meta-description" name="description" content="Личный профиль ProjectMatch: регистрация, навыки, интересы и контакты с другими участниками." />
+  <meta name="theme-color" content="#faf8f5" />
+
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%235b47f5'/%3E%3Cpath d='M10 21V11h4.6a3.4 3.4 0 0 1 0 6.8H12' stroke='white' stroke-width='2.6' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='22' cy='21' r='2.4' fill='%23d9fb6a'/%3E%3C/svg%3E" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="assets/css/styles.css" />
+  <link rel="stylesheet" href="assets/css/profile.css" />
+
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+  <a class="skip-link" href="#main" data-i18n="a11y.skip">Перейти к содержанию</a>
+
+  <!-- ============ HEADER ============ -->
+  <header class="header" id="header">
+    <div class="container header__inner">
+      <a class="brand" href="index.html" aria-label="ProjectMatch — на главную" data-i18n-aria-label="a11y.brand">
+        <span class="brand__mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="32" height="32">
+            <rect width="32" height="32" rx="9" fill="currentColor" />
+            <path d="M10 21V11h4.6a3.4 3.4 0 0 1 0 6.8H12" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" />
+            <circle cx="22" cy="21" r="2.4" fill="#d9fb6a" />
+          </svg>
+        </span>
+        <span class="brand__name">Project<span>Match</span></span>
+      </a>
+
+      <nav class="nav" id="nav" aria-label="Основная навигация" data-i18n-aria-label="a11y.nav">
+        <a class="nav__link" href="index.html#how" data-i18n="nav.how">Как это работает</a>
+        <a class="nav__link" href="index.html#features" data-i18n="nav.features">Возможности</a>
+        <a class="nav__link" href="search.html" data-i18n="nav.search">Поиск</a>
+        <a class="nav__link" href="index.html#research" data-i18n="nav.research">Исследование</a>
+        <a class="nav__link" href="profile.html" aria-current="page" data-i18n="nav.profile">Профиль</a>
+        <a class="btn btn--primary btn--sm nav__cta" href="search.html" data-i18n="nav.cta">Найти тиммейта</a>
+      </nav>
+
+      <div class="header__actions">
+        <div class="lang" role="group" aria-label="Язык интерфейса" data-i18n-aria-label="lang.label">
+          <button class="lang__btn is-active" type="button" data-lang="ru" aria-pressed="true" lang="ru">РУС</button>
+          <button class="lang__btn" type="button" data-lang="kk" aria-pressed="false" lang="kk">ҚАЗ</button>
+        </div>
+        <a class="btn btn--primary btn--sm header__cta" href="search.html" data-i18n="nav.cta">Найти тиммейта</a>
+        <button class="burger" id="burger" type="button" aria-expanded="false" aria-controls="nav" aria-label="Открыть меню" data-i18n-aria-label="a11y.menu">
+          <span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="profile-hero">
+      <div class="container">
+        <p class="eyebrow reveal">
+          <span class="eyebrow__dot" aria-hidden="true"></span>
+          Личный профиль
+        </p>
+        <h1 class="profile-hero__title reveal" data-delay="1">Твой профиль в ProjectMatch</h1>
+        <p class="profile-hero__lead reveal" data-delay="1">
+          Зарегистрируйтесь, расскажите о навыках и интересах — и участники смогут
+          найти вас в разделе «Люди» и написать.
+        </p>
+      </div>
+    </section>
+
+    <section class="profile-page">
+      <div class="container">
+        <div class="profile-feedback" id="profile-feedback" role="status" aria-live="polite" hidden></div>
+
+        <div class="profile-grid">
+          <div class="profile-main" id="profile-main"></div>
+
+          <aside class="profile-side">
+            <p class="profile-side__label">Так вас увидят другие</p>
+            <div id="profile-preview"></div>
+            <p class="profile-side__hint">
+              Email не публикуется. Профиль видят только авторизованные участники сайта.
+            </p>
+          </aside>
+        </div>
+
+        <section class="profile-people" id="profile-people" hidden>
+          <div class="profile-people__head">
+            <h2>Участники ProjectMatch</h2>
+            <p>
+              Зарегистрированные пользователи сайта. Написать им можно в разделе «Люди»
+              на <a href="search.html">странице поиска</a>.
+            </p>
+          </div>
+          <div class="profile-people__grid" id="profile-people-grid"></div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ FOOTER ============ -->
+  <footer class="footer">
+    <div class="container footer__inner">
+      <div class="footer__brand">
+        <a class="brand" href="index.html">
+          <span class="brand__mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="28" height="28">
+              <rect width="32" height="32" rx="9" fill="currentColor" />
+              <path d="M10 21V11h4.6a3.4 3.4 0 0 1 0 6.8H12" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" />
+              <circle cx="22" cy="21" r="2.4" fill="#d9fb6a" />
+            </svg>
+          </span>
+          <span class="brand__name">Project<span>Match</span></span>
+        </a>
+        <p class="footer__tagline" data-i18n="footer.tagline">
+          AI-платформа, которая помогает школьникам находить команду
+          и доводить собственные идеи до результата.
+        </p>
+      </div>
+
+      <nav class="footer__col" aria-label="Продукт" data-i18n-aria-label="footer.product">
+        <h4 data-i18n="footer.product">Продукт</h4>
+        <a href="index.html#how" data-i18n="nav.how">Как это работает</a>
+        <a href="search.html" data-i18n="footer.search">Поиск тиммейтов</a>
+        <a href="profile.html" data-i18n="nav.profile">Профиль</a>
+        <a href="index.html#match" data-i18n="nav.match">AI Matching</a>
+      </nav>
+
+      <nav class="footer__col" aria-label="Исследование" data-i18n-aria-label="footer.research">
+        <h4 data-i18n="footer.research">Исследование</h4>
+        <a href="index.html#research">Research Paper</a>
+        <a href="index.html#research">Research Findings</a>
+        <a href="index.html#research">Business Model</a>
+      </nav>
+
+      <nav class="footer__col" aria-label="Контакты" data-i18n-aria-label="footer.contacts">
+        <h4 data-i18n="footer.contacts">Контакты</h4>
+        <a href="index.html#research">Telegram</a>
+        <a href="index.html#research">Email</a>
+        <a href="index.html#research">GitHub</a>
+      </nav>
+    </div>
+
+    <div class="container footer__bottom">
+      <p>© <span id="year">2026</span> ProjectMatch · <span data-i18n="footer.edu">учебный проект</span></p>
+      <p data-i18n="footer.disclaimer">Имена, совпадения и метрики — демонстрационные</p>
+    </div>
+  </footer>
+
+  <script src="assets/js/i18n.js"></script>
+  <script src="assets/js/main.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/community-config.js"></script>
+  <script src="assets/js/profile.js"></script>
+</body>
+</html>
