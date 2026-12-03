@@ -51,7 +51,7 @@
     var signIn=node('button','btn btn--outline btn--sm','Войти'); signIn.type='button';
     var signUp=node('button','btn btn--primary btn--sm','Создать аккаунт'); signUp.type='submit';
     f.append(signIn,signUp); account.appendChild(f);
-    note('Email нужен для входа и подтверждения аккаунта. Он не виден другим участникам.');
+    note('Email нужен для входа. Он не виден другим участникам.');
     function creds() { return { email: email.value.trim(), password: pass.value, name: name.value.trim() }; }
     signIn.addEventListener('click', async function () {
       account.querySelectorAll('.community-error,.community-auth-note').forEach(function (n) { n.remove(); });

@@ -160,7 +160,7 @@
       + '<button class="btn btn--primary" type="submit">Создать аккаунт</button>'
       + '<button class="btn btn--outline" type="button" id="profile-signin">Войти</button>'
       + '</div>'
-      + '<p class="profile-auth__note">После регистрации подтвердите почту по ссылке из письма, затем войдите.</p>'
+      + '<p class="profile-auth__note">Если сайт попросит, подтвердите почту по ссылке из письма.</p>'
       + '</form>';
 
     var form = document.getElementById('profile-auth-form');
