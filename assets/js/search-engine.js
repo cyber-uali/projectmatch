@@ -209,7 +209,13 @@
     var conceptMap = {};
 
     (profile.interests || []).forEach(function (key) {
-      var item = interests[key] || {};
+      var item = interests[key];
+      if (!item) {
+        // Свободный текст из профиля участника сайта.
+        interestLabels.push(key);
+        interestWords = interestWords.concat(tokens(key));
+        return;
+      }
       interestLabels.push(item.ru || '', item.kk || '', key);
       interestWords = interestWords.concat(tokens(item.ru || ''), tokens(item.kk || ''));
       conceptMap['i:' + key] = 5;
@@ -374,7 +380,9 @@
         return String(a.profile.name).localeCompare(String(b.profile.name), 'ru');
       }
       if (sort === 'grade') {
-        if (a.profile.grade !== b.profile.grade) return a.profile.grade - b.profile.grade;
+        var gradeA = a.profile.grade == null || a.profile.grade === '' ? 99 : Number(a.profile.grade);
+        var gradeB = b.profile.grade == null || b.profile.grade === '' ? 99 : Number(b.profile.grade);
+        if (gradeA !== gradeB) return gradeA - gradeB;
         return String(a.profile.name).localeCompare(String(b.profile.name), 'ru');
       }
       if (b.score !== a.score) return b.score - a.score;

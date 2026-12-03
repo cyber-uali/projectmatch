@@ -17,7 +17,16 @@
 
   var lang = window.PM_lang ? window.PM_lang() : 'ru';
   var esc = engine.escapeHtml;
-  var index = engine.createIndex(DB.list(), ROLES, INTERESTS, DATA.synonyms);
+
+  // Демо-профили + зарегистрированные участники сайта (Supabase).
+  var communityProfiles = [];
+  var communityState = { state: '', value: '' };
+
+  function allProfiles() {
+    return DB.list().concat(communityProfiles);
+  }
+
+  var index = engine.createIndex(allProfiles(), ROLES, INTERESTS, DATA.synonyms);
 
   function t(key) {
     var value = window.PM_t ? window.PM_t(key) : '';
@@ -47,6 +56,9 @@
     modalBody: el('pmodal-body'),
     modalClose: el('pmodal-close'),
     toasts: el('toasts'),
+    communityNote: el('community-note'),
+    communityNoteText: el('community-note-text'),
+    communityLogin: el('community-login'),
 
     chatOpen: el('chat-open'),
     chatFab: el('chat-fab'),
@@ -86,6 +98,7 @@
   };
 
   var openProfileId = null;
+  var openCommunityId = null;
   var searchTimer = null;
   var inviteProfileId = null;
   var activeThread = null;
@@ -146,6 +159,13 @@
     return t('grade.' + grade);
   }
 
+  // У реального участника класс хранится строкой («10 класс», «Колледж»).
+  function gradeText(profile) {
+    if (profile.gradeText) return profile.gradeText;
+    if (profile.grade == null || profile.grade === '') return '';
+    return gradeLabel(profile.grade);
+  }
+
   function bioOf(profile) {
     if (!profile.bio) return '';
     return profile.bio[lang] || profile.bio.ru || '';
@@ -175,11 +195,11 @@
   }
 
   function countBy(key, value) {
-    return DB.list().filter(function (profile) { return profile[key] === value; }).length;
+    return allProfiles().filter(function (profile) { return profile[key] === value; }).length;
   }
 
   function countInterest(value) {
-    return DB.list().filter(function (profile) {
+    return allProfiles().filter(function (profile) {
       return (profile.interests || []).indexOf(value) !== -1;
     }).length;
   }
@@ -236,8 +256,9 @@
 
   function cardHTML(item) {
     var profile = item.profile;
-    var invited = DB.isInvited(profile.id);
-    var favorite = DB.isFavorite(profile.id);
+    var real = !!profile.community;
+    var invited = !real && DB.isInvited(profile.id);
+    var favorite = !real && DB.isFavorite(profile.id);
     var score = '';
 
     if (item.percent != null) {
@@ -259,13 +280,14 @@
       return '<span>' + esc(roleLabel(key)) + '</span>';
     }).join('');
 
-    return '<article class="pcard" data-id="' + esc(profile.id) + '">'
+    return '<article class="pcard' + (real ? ' pcard--real' : '') + '" data-id="' + esc(profile.id) + '"'
+      + (real ? ' data-community="1"' : '') + '>'
       + '<div class="pcard__head">'
       +   '<span class="avatar avatar--lg" data-tone="' + esc(profile.tone) + '">' + esc(profile.initials) + '</span>'
       +   '<div class="pcard__id">'
       +     '<h3 class="pcard__name">' + engine.highlight(profile.name, state.q, index) + '</h3>'
       +     '<p class="pcard__role">' + engine.highlight(roleLabel(profile.role), state.q, index) + '</p>'
-      +     '<p class="pcard__meta">' + esc(gradeLabel(profile.grade)) + ' · ' + esc(cityLabel(profile)) + '</p>'
+      +     '<p class="pcard__meta">' + cardMeta(profile) + '</p>'
       +   '</div>'
       +   score
       + '</div>'
@@ -279,14 +301,37 @@
       +   '<div class="tags tags--match">' + looking + '</div>'
       + '</div>'
       + '<div class="pcard__foot">'
-      +   '<button class="btn btn--primary btn--sm btn--block" type="button" data-act="invite" data-id="' + esc(profile.id) + '"'
-      +     '>' + esc(invited ? t('card.invite.again') : t('search.card.invite')) + '</button>'
-      +   '<button class="btn btn--icon' + (favorite ? ' is-fav' : '') + '" type="button" data-act="fav" data-id="' + esc(profile.id) + '"'
-      +     ' aria-pressed="' + (favorite ? 'true' : 'false') + '"'
-      +     ' aria-label="' + esc(favorite ? t('search.card.unfav') : t('search.card.fav')) + '">'
-      +     heartSVG() + '</button>'
+      +   cardFoot(profile)
       + '</div>'
       + '</article>';
+  }
+
+  function cardMeta(profile) {
+    var parts = [];
+    var grade = gradeText(profile);
+    if (grade) parts.push(esc(grade));
+    parts.push(esc(cityLabel(profile)));
+    var meta = parts.join(' · ');
+    if (profile.community) {
+      meta += ' · <span class="pcard__real">' + esc(t('search.real')) + '</span>';
+    }
+    return meta;
+  }
+
+  function cardFoot(profile) {
+    if (!profile.community) {
+      var invited = DB.isInvited(profile.id);
+      var favorite = DB.isFavorite(profile.id);
+      return '<button class="btn btn--primary btn--sm btn--block" type="button" data-act="invite" data-id="' + esc(profile.id) + '"'
+        + '>' + esc(invited ? t('card.invite.again') : t('search.card.invite')) + '</button>'
+        + '<button class="btn btn--icon' + (favorite ? ' is-fav' : '') + '" type="button" data-act="fav" data-id="' + esc(profile.id) + '"'
+        + ' aria-pressed="' + (favorite ? 'true' : 'false') + '"'
+        + ' aria-label="' + esc(favorite ? t('search.card.unfav') : t('search.card.fav')) + '">'
+        + heartSVG() + '</button>';
+    }
+    if (profile.isSelf) return '<p class="pcard__self">' + esc(t('search.thisIsYou')) + '</p>';
+    return '<button class="btn btn--primary btn--sm btn--block" type="button" data-act="message" data-id="' + esc(profile.id) + '">'
+      + esc(t('search.card.message')) + '</button>';
   }
 
   function heartSVG() {
@@ -366,6 +411,7 @@
     if (!profile || !els.modal || !els.modalBody) return;
 
     openProfileId = id;
+    openCommunityId = null;
     els.modalBody.innerHTML = modalHTML(profile);
 
     if (typeof els.modal.showModal === 'function') {
@@ -376,17 +422,91 @@
   }
 
   function refreshModal() {
-    if (!openProfileId) return;
-    if (els.modal && els.modal.open) {
-      els.modalBody.innerHTML = modalHTML(DB.get(openProfileId));
+    if (!els.modal || !els.modal.open) return;
+    if (openCommunityId) {
+      var person = findCommunity(openCommunityId);
+      if (person) els.modalBody.innerHTML = communityModalHTML(person);
+      return;
     }
+    if (!openProfileId) return;
+    els.modalBody.innerHTML = modalHTML(DB.get(openProfileId));
   }
 
   function closeProfile() {
     if (!els.modal) return;
     openProfileId = null;
+    openCommunityId = null;
     if (typeof els.modal.close === 'function' && els.modal.open) els.modal.close();
     else els.modal.removeAttribute('open');
+  }
+
+  function findCommunity(id) {
+    for (var i = 0; i < communityProfiles.length; i++) {
+      if (communityProfiles[i].id === id) return communityProfiles[i];
+    }
+    return null;
+  }
+
+  function openCommunityProfile(id) {
+    var profile = findCommunity(id);
+    if (!profile || !els.modal || !els.modalBody) return;
+
+    openProfileId = null;
+    openCommunityId = id;
+    els.modalBody.innerHTML = communityModalHTML(profile);
+
+    if (typeof els.modal.showModal === 'function') {
+      if (!els.modal.open) els.modal.showModal();
+    } else {
+      els.modal.setAttribute('open', '');
+    }
+  }
+
+  function communityModalHTML(profile) {
+    function tags(list, className) {
+      return '<div class="tags ' + (className || '') + '">' + list.map(function (label) {
+        return '<span>' + esc(label) + '</span>';
+      }).join('') + '</div>';
+    }
+
+    var meta = [];
+    var grade = gradeText(profile);
+    if (grade) meta.push(esc(grade));
+    if (cityLabel(profile)) meta.push(esc(cityLabel(profile)));
+
+    var skills = profile.skills || [];
+    var interests = profile.interests || [];
+    var looking = profile.lookingFor || [];
+    var foot = profile.isSelf
+      ? '<a class="btn btn--primary btn--block" href="profile.html">' + esc(t('search.editProfile')) + '</a>'
+      : '<button class="btn btn--primary btn--block" type="button" data-act="message" data-id="' + esc(profile.id) + '">'
+        + esc(t('search.card.message')) + '</button>';
+
+    return '<div class="pmodal__hero">'
+      + '<span class="avatar avatar--xl" data-tone="' + esc(profile.tone) + '">' + esc(profile.initials) + '</span>'
+      + '<div>'
+      + '<h2 class="pmodal__name" id="pmodal-name">' + esc(profile.name) + '</h2>'
+      + '<p class="pmodal__role">' + esc(roleLabel(profile.role) || t('search.real')) + '</p>'
+      + (meta.length ? '<p class="pmodal__meta">' + meta.join(' · ') + '</p>' : '')
+      + '</div></div>'
+      + (bioOf(profile) ? '<p class="pmodal__bio">' + esc(bioOf(profile)) + '</p>' : '')
+      + '<div class="pmodal__facts">'
+      + (skills.length ? '<div class="pmodal__fact"><p class="pmodal__label">' + esc(t('common.skills')) + '</p>' + tags(skills) + '</div>' : '')
+      + (interests.length ? '<div class="pmodal__fact"><p class="pmodal__label">' + esc(t('search.interests')) + '</p>' + tags(interests.map(interestLabel), 'tags--match') + '</div>' : '')
+      + (looking.length ? '<div class="pmodal__fact"><p class="pmodal__label">' + esc(t('search.lookingFor')) + '</p>' + tags(looking.map(roleLabel)) + '</div>' : '')
+      + '</div>'
+      + '<div class="pmodal__foot">' + foot + '</div>'
+      + (profile.isSelf ? '' : '<p class="invite__demo">' + esc(t('search.community.chatNote')) + '</p>');
+  }
+
+  function openCommunityChat(id) {
+    hideDialog(els.modal);
+    if (window.PM_COMMUNITY && typeof window.PM_COMMUNITY.openChatWith === 'function') {
+      window.PM_COMMUNITY.openChatWith(id);
+      return;
+    }
+    var openButton = document.getElementById('community-open');
+    if (openButton) openButton.click();
   }
 
   /* ---------------- диалоги ---------------- */
@@ -761,6 +881,13 @@
   }
 
   if (els.reset) els.reset.addEventListener('click', resetFilters);
+
+  if (els.communityLogin) {
+    els.communityLogin.addEventListener('click', function () {
+      var openButton = document.getElementById('community-open');
+      if (openButton) openButton.click();
+    });
+  }
   if (els.emptyReset) els.emptyReset.addEventListener('click', resetAll);
 
   if (els.favOnly) {
@@ -791,11 +918,14 @@
       var id = button.getAttribute('data-id');
       if (action === 'invite') openInvite(id);
       else if (action === 'fav') toggleFavorite(id);
+      else if (action === 'message') openCommunityChat(id);
       return;
     }
 
     var card = event.target.closest('.pcard');
-    if (card) openProfile(card.getAttribute('data-id'));
+    if (!card) return;
+    if (card.getAttribute('data-community') === '1') openCommunityProfile(card.getAttribute('data-id'));
+    else openProfile(card.getAttribute('data-id'));
   });
 
   if (els.modalBody) {
@@ -806,6 +936,7 @@
       var id = button.getAttribute('data-id');
       if (action === 'invite') openInvite(id);
       else if (action === 'fav') toggleFavorite(id);
+      else if (action === 'message') openCommunityChat(id);
     });
   }
 
@@ -815,7 +946,7 @@
     els.modal.addEventListener('click', function (event) {
       if (event.target === els.modal) closeProfile();
     });
-    els.modal.addEventListener('close', function () { openProfileId = null; });
+    els.modal.addEventListener('close', function () { openProfileId = null; openCommunityId = null; });
   }
 
   /* ---------------- события приглашений и чата ---------------- */
@@ -894,6 +1025,7 @@
     syncFilters();
     renderResults();
     refreshModal();
+    applyCommunityNote();
     if (els.inviteModal && els.inviteModal.open && inviteProfileId) {
       var profile = DB.get(inviteProfileId);
       if (profile) els.inviteWho.textContent = profile.name;
@@ -905,6 +1037,33 @@
       syncAISettings();
     }
   });
+
+  /* ---------------- профили участников сайта ---------------- */
+
+  function applyCommunityNote() {
+    if (!els.communityNote) return;
+    var text = '';
+    if (communityState.state === 'auth') text = t('search.community.auth');
+    else if (communityState.state === 'error') text = t('search.community.error') + ' ' + communityState.value;
+    els.communityNote.hidden = !text;
+    if (els.communityNoteText) els.communityNoteText.textContent = text;
+    if (els.communityLogin) els.communityLogin.hidden = communityState.state !== 'auth';
+  }
+
+  window.PM_SEARCH_PAGE = {
+    setCommunityProfiles: function (list) {
+      communityProfiles = Array.isArray(list) ? list.slice() : [];
+      index = engine.createIndex(allProfiles(), ROLES, INTERESTS, DATA.synonyms);
+      buildFilters();
+      syncFilters();
+      renderResults();
+    },
+    setCommunityState: function (state, value) {
+      communityState.state = state || '';
+      communityState.value = value || '';
+      applyCommunityNote();
+    }
+  };
 
   /* ---------------- старт ---------------- */
 

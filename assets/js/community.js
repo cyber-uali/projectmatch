@@ -20,8 +20,13 @@
 
   if (window.supabase && cfg.url && cfg.anonKey) {
     db = window.supabase.createClient(cfg.url, cfg.anonKey);
+    window.PM_COMMUNITY_DB = db;
     db.auth.getUser().then(function (r) { user = r.data.user; refresh(); });
-    db.auth.onAuthStateChange(function (_event, session) { user = session && session.user || null; refresh(); });
+    db.auth.onAuthStateChange(function (_event, session) {
+      user = session && session.user || null;
+      document.dispatchEvent(new CustomEvent('pm:auth', { detail: { signedIn: !!user } }));
+      refresh();
+    });
   }
 
   function refresh() {
@@ -91,7 +96,7 @@
     if(r.error){people.appendChild(node('p','community-error','Не удалось загрузить участников: '+r.error.message));return;}
     profiles=r.data||[];
     if(!profiles.length){people.appendChild(node('p','community-auth-note','Пока нет других участников. Поделитесь ссылкой на сайт, чтобы они зарегистрировались.'));return;}
-    profiles.forEach(function(p){var b=node('button','community-person');b.type='button';var av=node('span','community-avatar',(p.display_name||'?').slice(0,1).toUpperCase());var copy=node('span');copy.append(node('span','community-person-name',p.display_name),node('span','community-person-bio',p.bio||'Участник ProjectMatch'));b.append(av,copy);b.addEventListener('click',function(){openThread(p,b);});people.appendChild(b);});
+    profiles.forEach(function(p){var b=node('button','community-person');b.type='button';b.setAttribute('data-person-id',p.id);var av=node('span','community-avatar',(p.display_name||'?').slice(0,1).toUpperCase());var copy=node('span');copy.append(node('span','community-person-name',p.display_name),node('span','community-person-bio',p.bio||'Участник ProjectMatch'));b.append(av,copy);b.addEventListener('click',function(){openThread(p,b);});people.appendChild(b);});
   }
 
   async function openThread(profile, button) {
@@ -117,4 +122,29 @@
   }
 
   form.addEventListener('submit',async function(e){e.preventDefault();if(!active||!user)return;var body=input.value.trim();if(!body)return;var r=await db.from('direct_messages').insert({thread_id:active.id,sender_id:user.id,body:body});if(r.error){note(r.error.message,true);return;}input.value='';await loadMessages();});
+
+  // Открыть диалог с конкретным участником (например, из результатов поиска).
+  window.PM_COMMUNITY = {
+    openChatWith: function (id) {
+      open();
+      if (!db || !user) {
+        note('Войдите, чтобы написать участнику.', true);
+        return;
+      }
+      var started = Date.now();
+      (function wait() {
+        var profile = null;
+        for (var i = 0; i < profiles.length; i++) {
+          if (profiles[i].id === id) { profile = profiles[i]; break; }
+        }
+        if (profile) {
+          var button = people.querySelector('[data-person-id="' + id + '"]');
+          openThread(profile, button || document.createElement('button'));
+          return;
+        }
+        if (Date.now() - started < 6000) { window.setTimeout(wait, 150); return; }
+        note('Не удалось открыть диалог — выберите участника в списке.', true);
+      })();
+    }
+  };
 })();
