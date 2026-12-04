@@ -81,14 +81,7 @@
   }
 
   function friendly(message) {
-    var text = String(message || 'Неизвестная ошибка');
-    if (/invalid login credentials/i.test(text)) return 'Неверный email или пароль.';
-    if (/already registered|already been registered/i.test(text)) return 'Аккаунт с таким email уже существует.';
-    if (/email not confirmed/i.test(text)) return 'Подтвердите email по ссылке из письма, затем войдите.';
-    if (/password should be at least|password is too short/i.test(text)) return 'Пароль слишком короткий — нужно минимум 8 символов.';
-    if (/unable to validate email|invalid email/i.test(text)) return 'Проверьте адрес электронной почты.';
-    if (/rate limit|too many requests/i.test(text)) return 'Слишком много попыток. Подождите минуту и повторите.';
-    return text;
+    return window.PM_AUTH_HELP ? window.PM_AUTH_HELP.friendly(message) : String(message || 'Неизвестная ошибка');
   }
 
   function normalize(data) {
@@ -160,6 +153,7 @@
       + '<button class="btn btn--primary" type="submit">Создать аккаунт</button>'
       + '<button class="btn btn--outline" type="button" id="profile-signin">Войти</button>'
       + '</div>'
+      + '<button class="btn btn--outline btn--sm" type="button" id="profile-resend">Отправить письмо ещё раз</button>'
       + '<p class="profile-auth__note">Если сайт попросит, подтвердите почту по ссылке из письма.</p>'
       + '</form>';
 
@@ -170,6 +164,15 @@
     });
     document.getElementById('profile-signin').addEventListener('click', function () {
       signIn(form);
+    });
+    document.getElementById('profile-resend').addEventListener('click', function () {
+      var email = String(form.elements.email.value || '').trim();
+      if (!email) return feedback('Введите email, на который нужно отправить письмо.', 'error');
+      feedback('Отправляем письмо…');
+      window.PM_AUTH_HELP.resend(db, email).then(function (result) {
+        if (result.error) return feedback(friendly(result.error.message), 'error');
+        feedback('Письмо отправлено. Проверьте почту и папку «Спам».', 'success');
+      });
     });
   }
 
@@ -188,7 +191,7 @@
       password: password,
       options: {
         data: { display_name: name.slice(0, 32) },
-        emailRedirectTo: window.location.origin + window.location.pathname
+        emailRedirectTo: window.PM_AUTH_HELP ? window.PM_AUTH_HELP.redirectUrl() : window.location.origin + window.location.pathname
       }
     }).then(function (result) {
       if (result.error) return feedback(friendly(result.error.message), 'error');
@@ -493,13 +496,27 @@
 
   db = window.supabase.createClient(cfg.url, cfg.anonKey);
 
+  var startedFor;
+  var linkError = window.PM_AUTH_HELP ? window.PM_AUTH_HELP.hashError() : '';
+
+  function startIfChanged() {
+    var id = user ? user.id : null;
+    if (startedFor !== undefined && startedFor === id) return;
+    startedFor = id;
+    start();
+    if (linkError && !user) feedback(linkError, 'error');
+    linkError = '';
+  }
+
   db.auth.getUser().then(function (result) {
     user = (result.data && result.data.user) || null;
-    start();
+    startIfChanged();
   });
 
+  // TOKEN_REFRESHED и повторные события при возврате на вкладку не должны
+  // перерисовывать форму и стирать несохранённые правки.
   db.auth.onAuthStateChange(function (_event, session) {
     user = (session && session.user) || null;
-    start();
+    startIfChanged();
   });
 })();

@@ -10,6 +10,7 @@
   var form = document.getElementById('community-message-form');
   var input = document.getElementById('community-message');
   var db = null, user = null, active = null, channel = null, profiles = [];
+  var renderId = 0;
 
   function node(tag, cls, value) { var n = document.createElement(tag); if (cls) n.className = cls; if (value != null) n.textContent = value; return n; }
   function note(value, isError) { var n = node('p', isError ? 'community-error' : 'community-auth-note', value); account.appendChild(n); }
@@ -23,13 +24,20 @@
     window.PM_COMMUNITY_DB = db;
     db.auth.getUser().then(function (r) { user = r.data.user; refresh(); });
     db.auth.onAuthStateChange(function (_event, session) {
-      user = session && session.user || null;
+      var next = session && session.user || null;
+      var changed = (next && next.id) !== (user && user.id);
+      user = next;
+      // TOKEN_REFRESHED и повторный SIGNED_IN при возврате на вкладку не должны
+      // перерисовывать формы и сбрасывать открытый диалог.
+      if (!changed) return;
       document.dispatchEvent(new CustomEvent('pm:auth', { detail: { signedIn: !!user } }));
       refresh();
     });
   }
 
   function refresh() {
+    renderId++;
+    if (channel && db) { db.removeChannel(channel); channel = null; }
     account.replaceChildren(); people.replaceChildren(); messages.replaceChildren();
     active = null; head.textContent = 'Выберите участника, чтобы начать разговор';
     if (!db) {
@@ -39,7 +47,7 @@
     }
     form.querySelector('button').disabled = !user; input.disabled = !user;
     if (!user) { renderAuth(); return; }
-    renderProfile(); loadPeople();
+    renderProfile(renderId); loadPeople(renderId);
   }
 
   function renderAuth() {
@@ -50,36 +58,47 @@
     [[name,'Имя для профиля'],[email,'Email'],[pass,'Пароль']].forEach(function (x) { var l=node('label'); l.append(node('span','',x[1]),x[0]); f.appendChild(l); });
     var signIn=node('button','btn btn--outline btn--sm','Войти'); signIn.type='button';
     var signUp=node('button','btn btn--primary btn--sm','Создать аккаунт'); signUp.type='submit';
-    f.append(signIn,signUp); account.appendChild(f);
+    var resendBtn=node('button','btn btn--outline btn--sm','Отправить письмо ещё раз'); resendBtn.type='button';
+    f.append(signIn,signUp,resendBtn); account.appendChild(f);
+    resendBtn.addEventListener('click', async function () {
+      account.querySelectorAll('.community-error,.community-auth-note').forEach(function (n) { n.remove(); });
+      if (!email.value.trim()) return note('Введите email, на который нужно отправить письмо.', true);
+      var rr=await window.PM_AUTH_HELP.resend(db,email.value);
+      if (rr.error) note(window.PM_AUTH_HELP.friendly(rr.error.message), true); else note('Письмо отправлено. Проверьте почту и папку «Спам».');
+    });
+    var linkErr=window.PM_AUTH_HELP&&window.PM_AUTH_HELP.hashError(); if (linkErr) note(linkErr,true);
     note('Email нужен для входа. Он не виден другим участникам.');
     function creds() { return { email: email.value.trim(), password: pass.value, name: name.value.trim() }; }
     signIn.addEventListener('click', async function () {
       account.querySelectorAll('.community-error,.community-auth-note').forEach(function (n) { n.remove(); });
       var c=creds(); if (!c.email || !c.password) return note('Укажите email и пароль.', true);
       var r=await db.auth.signInWithPassword({email:c.email,password:c.password});
-      if (r.error) note(r.error.message, true); else { user=r.data.user; refresh(); }
+      if (r.error) note(window.PM_AUTH_HELP ? window.PM_AUTH_HELP.friendly(r.error.message) : r.error.message, true); else { user=r.data.user; refresh(); }
     });
     f.addEventListener('submit', async function (e) {
       e.preventDefault(); account.querySelectorAll('.community-error,.community-auth-note').forEach(function (n) { n.remove(); });
       var c=creds(); if (c.name.length < 2) return note('Введите имя длиной от 2 символов.', true);
       if (!c.email || c.password.length < 8) return note('Проверьте email и пароль (минимум 8 символов).', true);
-      var r=await db.auth.signUp({email:c.email,password:c.password,options:{data:{display_name:c.name},emailRedirectTo:window.location.origin+window.location.pathname}});
-      if (r.error) return note(r.error.message, true);
+      var r=await db.auth.signUp({email:c.email,password:c.password,options:{data:{display_name:c.name},emailRedirectTo:window.PM_AUTH_HELP?window.PM_AUTH_HELP.redirectUrl():window.location.origin+window.location.pathname}});
+      if (r.error) return note(window.PM_AUTH_HELP ? window.PM_AUTH_HELP.friendly(r.error.message) : r.error.message, true);
       if (r.data.session) { user=r.data.user; refresh(); }
       else { note('Проверьте почту и подтвердите адрес, затем войдите на сайт.'); f.reset(); }
     });
   }
 
-  async function renderProfile() {
+  async function renderProfile(token) {
+    var meta=user.user_metadata || {};
     var r=await db.from('community_profiles').select('display_name,bio').eq('id',user.id).maybeSingle();
+    if (token !== renderId || !user) return;
     var p=r.data || {};
-    if (!r.error && !p.display_name && user.user_metadata.display_name) {
-      var initial={id:user.id,display_name:String(user.user_metadata.display_name).slice(0,32),bio:''};
+    if (!r.error && !p.display_name && meta.display_name) {
+      var initial={id:user.id,display_name:String(meta.display_name).slice(0,32),bio:''};
       var saved=await db.from('community_profiles').upsert(initial,{onConflict:'id'});
+      if (token !== renderId || !user) return;
       if (!saved.error) p=initial;
     }
     var f=node('form','community-profile-form');
-    var nm=node('input'); nm.maxLength=32; nm.required=true; nm.value=p.display_name || user.user_metadata.display_name || '';
+    var nm=node('input'); nm.maxLength=32; nm.required=true; nm.value=p.display_name || meta.display_name || '';
     var bio=node('textarea'); bio.maxLength=280; bio.value=p.bio || ''; bio.placeholder='Коротко о себе (необязательно)';
     [[nm,'Ваше имя'],[bio,'О себе']].forEach(function(x){var l=node('label');l.append(node('span','',x[1]),x[0]);f.appendChild(l);});
     var save=node('button','btn btn--primary btn--sm','Сохранить профиль'); save.type='submit';
@@ -89,9 +108,10 @@
     account.appendChild(f);
   }
 
-  async function loadPeople() {
+  async function loadPeople(token) {
     if (!user) return;
     var r=await db.from('community_profiles').select('id,display_name,bio').neq('id',user.id).order('display_name').limit(100);
+    if (token != null && token !== renderId) return;
     people.replaceChildren();
     if(r.error){people.appendChild(node('p','community-error','Не удалось загрузить участников: '+r.error.message));return;}
     profiles=r.data||[];
@@ -108,13 +128,18 @@
     if(r.error)return note(r.error.message,true);
     if(!r.data) { r=await db.from('direct_threads').insert({user_a:ids[0],user_b:ids[1]}).select('id').single(); if(r.error){var again=await db.from('direct_threads').select('id').eq('user_a',ids[0]).eq('user_b',ids[1]).single();r=again;} }
     if(r.error)return note(r.error.message,true);
+    if(!user)return;
     active={id:r.data.id,profile:profile};head.textContent=profile.display_name;await loadMessages();
+    if(channel){db.removeChannel(channel);channel=null;}
+    if(!active||active.id!==r.data.id)return;
     channel=db.channel('direct-'+active.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'direct_messages',filter:'thread_id=eq.'+active.id},function(){loadMessages();}).subscribe();
   }
 
   async function loadMessages() {
     if(!active)return;
-    var r=await db.from('direct_messages').select('id,sender_id,body,created_at').eq('thread_id',active.id).order('created_at').limit(300);
+    var threadId=active.id;
+    var r=await db.from('direct_messages').select('id,sender_id,body,created_at').eq('thread_id',threadId).order('created_at').limit(300);
+    if(!active||active.id!==threadId)return;
     if(r.error){note(r.error.message,true);return;}
     messages.replaceChildren();
     (r.data||[]).forEach(function(m){var d=node('div','community-message'+(m.sender_id===user.id?' is-mine':''),m.body);var tm=node('time','',new Date(m.created_at).toLocaleString());d.appendChild(tm);messages.appendChild(d);});
