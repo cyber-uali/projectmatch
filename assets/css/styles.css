@@ -1400,3 +1400,115 @@ body {
   .match-cta { flex-direction: column; align-items: flex-start; }
   .match-cta .btn { width: 100%; }
 }
+
+/* ---------- Проекты и приглашения (Supabase) ---------- */
+.pm-box { width: min(680px, 100%); }
+.pm-panel { display: grid; gap: 24px; margin-top: 18px; }
+.pm-block__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.pm-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+}
+.pm-empty,
+.pm-muted {
+  margin: 0;
+  padding: 16px 18px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.pm-invite,
+.pm-project {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.pm-invite + .pm-invite,
+.pm-project + .pm-project { margin-top: 10px; }
+.pm-invite__main { flex: 1 1 240px; min-width: 0; }
+.pm-invite__project,
+.pm-project__name { margin: 0; font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
+.pm-invite__from,
+.pm-project__members { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+.pm-invite__msg { margin: 8px 0 0; font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
+.pm-invite__actions { display: flex; gap: 8px; }
+.pm-role {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary-deep);
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  vertical-align: middle;
+}
+.pm-role--member { background: var(--paper-2); color: var(--muted); }
+#projects-open.has-invites {
+  color: var(--primary-deep);
+  background: var(--primary-soft);
+}
+.pm-toasts {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transform: translateX(-50%);
+}
+.pm-toasts .toast-msg {
+  max-width: min(420px, calc(100vw - 32px));
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  box-shadow: var(--shadow);
+  animation: pm-toast-in 0.3s var(--ease) both;
+}
+.pm-toasts .toast-msg.is-out {
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.3s, transform 0.3s;
+}
+@keyframes pm-toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@media (max-width: 560px) {
+  .pm-invite,
+  .pm-project { padding: 14px; }
+  .pm-invite__actions { width: 100%; }
+  .pm-invite__actions .btn { flex: 1; }
+}

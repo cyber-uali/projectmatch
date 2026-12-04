@@ -331,7 +331,9 @@
     }
     if (profile.isSelf) return '<p class="pcard__self">' + esc(t('search.thisIsYou')) + '</p>';
     return '<button class="btn btn--primary btn--sm btn--block" type="button" data-act="message" data-id="' + esc(profile.id) + '">'
-      + esc(t('search.card.message')) + '</button>';
+      + esc(t('search.card.message')) + '</button>'
+      + '<button class="btn btn--outline btn--sm btn--block" type="button" data-act="project-invite" data-id="' + esc(profile.id) + '">'
+      + 'Пригласить</button>';
   }
 
   function heartSVG() {
@@ -447,6 +449,16 @@
     return null;
   }
 
+  // Настоящее приглашение зарегистрированного участника в проект (Supabase).
+  function openProjectInvite(id) {
+    var profile = findCommunity(id);
+    if (!profile) return;
+    if (window.PM_PROJECT_UI && typeof window.PM_PROJECT_UI.openInvite === 'function') {
+      closeProfile();
+      window.PM_PROJECT_UI.openInvite(profile);
+    }
+  }
+
   function openCommunityProfile(id) {
     var profile = findCommunity(id);
     if (!profile || !els.modal || !els.modalBody) return;
@@ -480,7 +492,9 @@
     var foot = profile.isSelf
       ? '<a class="btn btn--primary btn--block" href="profile.html">' + esc(t('search.editProfile')) + '</a>'
       : '<button class="btn btn--primary btn--block" type="button" data-act="message" data-id="' + esc(profile.id) + '">'
-        + esc(t('search.card.message')) + '</button>';
+        + esc(t('search.card.message')) + '</button>'
+        + '<button class="btn btn--outline" type="button" data-act="project-invite" data-id="' + esc(profile.id) + '">'
+        + 'Пригласить в проект</button>';
 
     return '<div class="pmodal__hero">'
       + '<span class="avatar avatar--xl" data-tone="' + esc(profile.tone) + '">' + esc(profile.initials) + '</span>'
@@ -919,6 +933,7 @@
       if (action === 'invite') openInvite(id);
       else if (action === 'fav') toggleFavorite(id);
       else if (action === 'message') openCommunityChat(id);
+      else if (action === 'project-invite') openProjectInvite(id);
       return;
     }
 
@@ -937,6 +952,7 @@
       if (action === 'invite') openInvite(id);
       else if (action === 'fav') toggleFavorite(id);
       else if (action === 'message') openCommunityChat(id);
+      else if (action === 'project-invite') openProjectInvite(id);
     });
   }
 

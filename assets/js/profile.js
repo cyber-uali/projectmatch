@@ -495,6 +495,8 @@
   }
 
   db = window.supabase.createClient(cfg.url, cfg.anonKey);
+  // Общий клиент для projects.js, чтобы не создавать вторую сессию.
+  window.PM_COMMUNITY_DB = db;
 
   var startedFor;
   var linkError = window.PM_AUTH_HELP ? window.PM_AUTH_HELP.hashError() : '';
