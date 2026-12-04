@@ -70,6 +70,7 @@
   function friendly(error, fallback) {
     var text = (error && error.message) || '';
     if (/duplicate key|unique constraint|23505/i.test(text)) return 'Этот человек уже приглашён в этот проект.';
+    if (/уже участвует|уже участник/i.test(text)) return 'Этот человек уже участвует в проекте.';
     if (/violates check constraint/i.test(text)) return 'Проверьте название проекта и сообщение.';
     if (/row-level security|permission denied/i.test(text)) return 'Недостаточно прав. Войдите заново и повторите.';
     if (/Приглашение не найдено|не для вас/.test(text)) return text;

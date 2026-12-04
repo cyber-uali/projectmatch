@@ -93,6 +93,29 @@ create trigger projects_add_owner
   after insert on public.projects
   for each row execute function public.projects_add_owner();
 
+-- Нельзя приглашать того, кто уже участвует в проекте.
+create or replace function public.project_invites_check()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  if exists (
+    select 1 from public.project_members m
+    where m.project_id = new.project_id and m.user_id = new.invitee_id
+  ) then
+    raise exception 'Этот человек уже участвует в проекте';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists project_invites_check on public.project_invites;
+create trigger project_invites_check
+  before insert on public.project_invites
+  for each row execute function public.project_invites_check();
+
 -- Приглашённый принимает приглашение: добавляем в участники и закрываем инвайт.
 create or replace function public.accept_project_invite(p_invite uuid)
 returns uuid
@@ -203,6 +226,14 @@ grant execute on function public.decline_project_invite(uuid) to authenticated;
 
 revoke all on function public.accept_project_invite(uuid) from public, anon;
 revoke all on function public.decline_project_invite(uuid) from public, anon;
+revoke all on function public.is_project_member(uuid), public.has_project_invite(uuid) from public, anon;
+
+-- Supabase по умолчанию выдаёт новые таблицы ролям anon/authenticated целиком.
+-- Оставляем только нужное: TRUNCATE и REFERENCES через RLS не контролируются.
+revoke all on public.projects, public.project_members, public.project_invites from anon;
+revoke truncate, references, trigger
+  on public.projects, public.project_members, public.project_invites
+  from authenticated;
 
 -- service_role нужен для администрирования и тестов; ключ хранится только на сервере.
 grant select, insert, update, delete on public.projects, public.project_members, public.project_invites to service_role;
